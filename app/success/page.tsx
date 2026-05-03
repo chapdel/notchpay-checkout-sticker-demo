@@ -3,17 +3,29 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { CheckCircle } from 'lucide-react';
+import { useCart } from '@/context/CartContext';
+import { CheckCircle, Package, Sparkles } from 'lucide-react';
 
 export default function SuccessPage() {
   const [orderRef, setOrderRef] = useState<string>('');
+  const [orderTotal, setOrderTotal] = useState<string>('');
+  const { clearCart } = useCart();
 
   useEffect(() => {
     const ref = localStorage.getItem('lastOrderRef');
+    const total = localStorage.getItem('lastOrderTotal');
+    
     if (ref) {
       setOrderRef(ref);
+      setOrderTotal(total || '0');
+      // Clear cart only AFTER showing success
+      clearCart();
+      // Clean up localStorage
+      localStorage.removeItem('lastOrderRef');
+      localStorage.removeItem('lastOrderTotal');
+      localStorage.removeItem('pendingCart');
     }
-  }, []);
+  }, [clearCart]);
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">

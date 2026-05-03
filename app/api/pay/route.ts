@@ -32,9 +32,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Prepare payment data
+    // Prepare payment data ( Notch Pay expects actual amount, not cents)
     const paymentData = {
-      amount: Math.round(body.amount * 100), // Convert to cents
+      amount: Math.round(body.amount),
       email: body.email,
       phone: body.phone,
       reference: body.reference,

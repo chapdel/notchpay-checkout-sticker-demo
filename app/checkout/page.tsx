@@ -1,16 +1,16 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useCart } from '@/context/CartContext';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, ShoppingCart, Sparkles } from 'lucide-react';
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { items, total, clearCart } = useCart();
+  const { items, total, clearCart, addItem } = useCart();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({
@@ -20,15 +20,30 @@ export default function CheckoutPage() {
     lastName: '',
   });
 
+  // Check for failed payment and restore cart
+  useEffect(() => {
+    const paymentStatus = new URLSearchParams(window.location.search).get('status');
+    const pendingCart = localStorage.getItem('pendingCart');
+    
+    if (paymentStatus === 'failed' && pendingCart) {
+      const restoredItems = JSON.parse(pendingCart);
+      restoredItems.forEach((item: any) => addItem(item));
+      localStorage.removeItem('pendingCart');
+    }
+  }, [addItem]);
+
   if (items.length === 0) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+return (
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-foreground mb-4">Cart is Empty</h1>
-          <p className="text-muted-foreground mb-6">Add some stickers before checking out</p>
+          <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+            <ShoppingCart className="w-10 h-10 text-muted-foreground opacity-50" />
+          </div>
+          <h1 className="text-2xl font-bold text-foreground mb-2">Your Cart is Empty</h1>
+          <p className="text-muted-foreground mb-6">Looks like you haven't added any stickers yet</p>
           <Link href="/">
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-              Continue Shopping
+            <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground px-8 py-6 rounded-full font-medium">
+              Start Shopping
             </Button>
           </Link>
         </div>
@@ -72,10 +87,11 @@ export default function CheckoutPage() {
         // Store order reference for later verification
         localStorage.setItem('lastOrderRef', reference);
         localStorage.setItem('lastOrderTotal', total.toString());
+        // Save cart items in case payment fails/cancelled - we'll restore them later
+        localStorage.setItem('pendingCart', JSON.stringify(items));
 
-        // Redirect to Notch Pay payment page
+        // Redirect to Notch Pay payment page (don't clear cart yet!)
         window.location.href = result.authorizationUrl;
-        clearCart();
       } else {
         throw new Error(result.error || 'Payment initialization failed');
       }
@@ -225,20 +241,23 @@ export default function CheckoutPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3"
+                className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground font-semibold py-6 rounded-xl"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
                     Processing...
                   </>
                 ) : (
-                  `Pay XAF ${total.toFixed(2)}`
+                  <>
+                    <Sparkles className="w-5 h-5 mr-2" />
+                    Pay XAF {total.toFixed(2)}
+                  </>
                 )}
               </Button>
 
-              <p className="text-xs text-muted-foreground text-center">
-                You will be redirected to Notch Pay to complete your payment securely.
+              <p className="text-sm text-muted-foreground text-center">
+                You'll be redirected to Notch Pay to complete your payment securely
               </p>
             </form>
           </div>
